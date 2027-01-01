@@ -6,6 +6,7 @@ import type { Scoped } from "../server/scoped.ts";
 import { saveFile } from "../server/files.ts";
 import { makeShare } from "../server/share.ts";
 import type { Workspace } from "../server/workspace.ts";
+import { dayOf } from "../server/zone.ts";
 import { AUDIO } from "./audio.ts";
 import { addLanguage, addSheet, editSheet, getSheet, getVersion, linesOf, type Person, saveClinic, setAudio, sign, tick, versionsOf, viewOf, writeLines } from "./desk.ts";
 
@@ -83,11 +84,12 @@ export async function seedSample({ id, data }: { id: string; data: Scoped }) {
   const last = (table: string) => (db().prepare(`select coalesce(max(rowid), 0) n from "${table}"`).get() as { n: number }).n;
   /** Runs one step as if it had happened `back` days ago. */
   const on = <T>(back: number, time: string, run: () => T): T => {
-    const tables = ["audit", "sheet", "version", "signature", "edition", "phrase", "share"], from = tables.map(last), at = `${new Date(Date.now() - back * 86400_000).toISOString().slice(0, 10)}T${time}:00.000Z`, out = run();
-    tables.forEach((t, i) => db().prepare(`update "${t}" set ${t === "audit" ? "at" : "created_at"} = ? where workspace_id = ? and rowid > ?`).run(at, id, from[i]));
-    db().prepare("update edition set content = json_set(content, '$.signed[#-1].at', ?) where workspace_id = ? and rowid > ?").run(at, id, from[4]);
+    const tables = ["audit", "sheet", "version", "signature", "edition", "phrase", "share"], from = tables.map(last), at = `${new Date(Date.now() - back * 86400_000).toISOString().slice(0, 10)}T${time}:00.000Z`, day = dayOf({ id }, at), out = run();
     // A sentence that is approved again moves to the later day.
-    db().prepare("update phrase set created_at = ? where workspace_id = ? and created_at > ?").run(at, id, new Date(Date.now() - 60_000).toISOString());
+    db().prepare("update phrase set created_at = ?, approved_on = ? where workspace_id = ? and created_at > ?").run(at, day, id, new Date(Date.now() - 60_000).toISOString());
+    tables.forEach((t, i) => db().prepare(`update "${t}" set ${t === "audit" ? "at" : "created_at"} = ? where workspace_id = ? and rowid > ?`).run(at, id, from[i]));
+    db().prepare("update edition set content = json_set(content, '$.signed[#-1].at', ?, '$.signed[#-1].on', ?), approved_on = ? where workspace_id = ? and rowid > ?").run(at, day, day, id, from[4]);
+    db().prepare("update signature set signed_on = ? where workspace_id = ? and rowid > ?").run(day, id, from[3]);
     return out;
   };
   const find = (sheet: string, lang: string) => versionsOf(rosa, sheet).find((v) => v.lang === lang)!.id;

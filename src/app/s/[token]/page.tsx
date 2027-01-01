@@ -30,7 +30,7 @@ export default async function Page({ params, searchParams }: PageProps<"/s/[toke
         {e.content.spokenOnly && <p>This sheet is spoken. Here is the English.</p>}
         <SheetView lines={e.content.lines.map((x) => ({ ...x, show: now.lang === "en" || e.content.spokenOnly ? x.text : x.other, beside: both && !e.content.spokenOnly ? x.text : undefined }))} lang={e.content.spokenOnly ? "en" : now.lang} rtl={lang!.rtl} />
         {now.lang !== "en" && !e.content.spokenOnly && !both && <p className="noprint" lang={own}><a href={`/s/${token}?l=${now.lang}&en=1`}>{t.english}</a></p>}
-        <footer className="signed"><p>Version {e.no}, approved {e.at.slice(0, 10)}. {e.content.signed.map((x) => `${x.name} (${x.credential}) signed as the ${x.role}`).join(". ")}.{e.content.signed.some((x) => x.both) && " One person signed both."}</p></footer>
+        <footer className="signed"><p>Version {e.no}, approved {e.approvedOn}. {e.content.signed.map((x) => `${x.name} (${x.credential}) signed as the ${x.role}`).join(". ")}.{e.content.signed.some((x) => x.both) && " One person signed both."}</p></footer>
       </>}
       {!all.length && <section className="checking"><h1>{SAY.en!.checking}</h1><p>{SAY.en!.call}</p>{call}</section>}
     </main>

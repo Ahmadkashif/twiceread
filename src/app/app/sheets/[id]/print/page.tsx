@@ -21,7 +21,7 @@ export default async function Page({ params, searchParams }: PageProps<"/app/she
       <div className="noprint"><p className="back"><Link href={`/app/sheets/${id}`}>{s.title}</Link></p><p className="row"><PrintButton />{l !== "en" && <Link href={`/app/sheets/${id}/print?l=${l}${both ? "" : "&en=1"}`}>{both ? `Only the ${lang.name}` : "With the English under each line"}</Link>}</p>{!link && <p>Make the link on the sheet&apos;s page first if you want the code on the paper.</p>}</div>
       {ws.sample && <p><strong>Sample. Made up, and not for patients.</strong></p>}
       <SheetView lines={e.content.lines.map((x) => ({ ...x, show: l === "en" || e.content.spokenOnly ? x.text : x.other, beside: both && !e.content.spokenOnly ? x.text : undefined }))} lang={e.content.spokenOnly ? "en" : String(l)} rtl={lang.rtl} />
-      <footer className="print-foot">{link ? <Qr url={`${link.url}?l=${l}`} label="Code that opens this sheet" /> : <span />}<p><strong>{ws.name}, {clinicOf(ws).phone}</strong><br />{lang.own}, version {e.no}, approved {e.at.slice(0, 10)} by {e.content.signed.map((x) => x.name).join(" and ")}.{link && <><br />Paper gets old. The code always opens the version that is approved today.</>}</p></footer>
+      <footer className="print-foot">{link ? <Qr url={`${link.url}?l=${l}`} label="Code that opens this sheet" /> : <span />}<p><strong>{ws.name}, {clinicOf(ws).phone}</strong><br />{lang.own}, version {e.no}, approved {e.approvedOn} by {e.content.signed.map((x) => x.name).join(" and ")}.{link && <><br />Paper gets old. The code always opens the version that is approved today.</>}</p></footer>
     </>
   );
 }

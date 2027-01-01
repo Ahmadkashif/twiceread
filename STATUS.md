@@ -13,7 +13,7 @@ Version 0.1, 2026-12-31. Each acceptance criterion in `docs/PRODUCT.md`, with it
 | 7 | Frozen, then scored once, misses first | `docs/METHOD.md` and `/method` |
 | 8 | No check where we couldn't test one, and it says so | "a language without a machine check works with the clinic's own text, or with a recording alone"; "every language we offer goes from an empty page to an approved sheet" |
 | 9 | Used again only to the letter | `tests/unit/sheet.test.ts`, "an approved sentence is used again only when it is the same to the letter"; the clinic's journey |
-| 10 | Paper has its version and date, and only approved text prints | The clinic's journey |
+| 10 | Paper has its version and date, and only approved text prints. The day is the clinic's own | The clinic's journey; `tests/api/approval-day.test.ts` |
 | 11 | A recording alone is enough | The journey "a language with only a recording" |
 | 12 | Passing isn't proof, and the pages say so | `/`, `/method`, `/terms`; the home page journey |
 | 13 | One workspace never sees another's data | `tests/api/isolation.test.ts`, every route |
@@ -30,6 +30,7 @@ Version 0.1, 2026-12-31. Each acceptance criterion in `docs/PRODUCT.md`, with it
 - No native speaker has read the sample translations, the example on the home page, or the few words we show patients in Spanish, Portuguese and Chinese ("This sheet is being checked"). In other languages those words are in English.
 - Your clinic decides who is qualified. We check no certificate.
 - A signature here is a name, a time and an exact version. It is not a certified electronic signature.
+- Days follow the clinic's time zone, from the browser at sign-up or an owner's choice. A clinic from before this has none saved and uses Eastern time until an owner chooses. The day of a signature or an approval is saved when it happens, so a later change of zone doesn't move it, and the paper and the screen agree. Approvals from before this keep the day they showed, which was the UTC day.
 - Printed paper can't be pulled. It carries a code that opens today's version.
 - A link works for two years after the last approval. It opens at most 600 times an hour for each sheet, and 120 pages a minute from one internet address, so a busy waiting room on one network could reach that.
 - Word files come in as text. Pictures, tables and layout stay behind, and scanned pages can't be read.
