@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { quiet } from "@/client/quiet";
 import { SheetView } from "@/client/sheet-view";
 import { language } from "@/engine/languages";
 import { clinicOf, forPatients, type SheetRow } from "@/product/desk";
@@ -6,7 +6,7 @@ import { db } from "@/server/db";
 import { pageShare } from "@/server/page";
 import { scoped } from "@/server/scoped";
 
-export const metadata: Metadata = { title: "Your sheet", robots: "noindex" };
+export const metadata = quiet("Your sheet");
 /** The only words we wrote in other languages for patients. Every other language shows the English and the number. */
 const SAY: Record<string, { checking: string; call: string; listen: string; english: string; choose: string }> = {
   en: { checking: "This sheet is being checked.", call: "Please call us:", listen: "Listen to this sheet", english: "Show the English", choose: "Choose your language" },
