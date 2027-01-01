@@ -6,7 +6,7 @@ import type { Line } from "./sheet.ts";
 export type Tick = { pair: string; by: string; name: string; at: string };
 export type Reason = Tick & { why: string };
 export type Role = "translator" | "clinician";
-export type Signature = { id: string; role: Role; user_id: string; name: string; credential: string; print: string; both_roles: number; withdrawn_at: string | null; withdrawn_by: string | null; withdrawn_why: string | null; created_at: string };
+export type Signature = { id: string; role: Role; user_id: string; name: string; credential: string; print: string; both_roles: number; withdrawn_at: string | null; withdrawn_by: string | null; withdrawn_why: string | null; created_at: string; signed_on: string; withdrawn_on: string | null };
 /** One language of a sheet as it stands. */
 export type Work = {
   lang: string; lines: Record<string, string>; ticks: Record<string, Tick>; reasons: Record<string, Reason>;

@@ -13,6 +13,7 @@ import { clinicOf, editionsOf, getSheet, readerOf, versionsOf, viewOf } from "@/
 import { Oops } from "@/server/errors";
 import { pageWorkspace } from "@/server/page";
 import { getShare } from "@/server/share";
+import { dayOf } from "@/server/zone";
 
 export const metadata: Metadata = { title: "Sheet" };
 export default async function Page({ params }: PageProps<"/app/sheets/[id]">) {
@@ -32,7 +33,7 @@ export default async function Page({ params }: PageProps<"/app/sheets/[id]">) {
         {!clinic.phone ? ws.role === "owner" ? <Phone phone="" /> : <p>An owner has to add the clinic&apos;s phone number under People first.</p>
           : !ever ? <p>Once a language is approved you get a link, a code to scan and a page to print.</p>
             : <div className="links"><div className="qr">{link && <Qr url={link.url} label="Code that opens this sheet" />}</div><div>
-              {link && <p><a href={link.url}><code>{link.url}</code></a><br /><small>Works until {link.expiresAt.slice(0, 10)}. Every approval adds two years from that day.</small></p>}
+              {link && <p><a href={link.url}><code>{link.url}</code></a><br /><small>Works until {dayOf(ws, link.expiresAt)}. Every approval adds two years from that day.</small></p>}
               <p>One link for every language. It opens the approved version and nothing else. While a language is being checked, it shows {clinic.phone} instead.</p>
               <MakeLink id={id} link={link} />
               <h3>Print</h3><p className="row">{all.filter((x) => x.st.live && !s.archived_at).map(({ v }) => <Link key={v.id} href={`/app/sheets/${id}/print?l=${v.lang}`}>{language(v.lang).name}</Link>)}{!all.some((x) => x.st.live) && "Nothing is approved now."}</p>

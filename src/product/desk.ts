@@ -6,6 +6,7 @@ import { db } from "../server/db.ts";
 import { notFound, Oops } from "../server/errors.ts";
 import { assertRoom } from "../server/plans.ts";
 import type { Scoped } from "../server/scoped.ts";
+import { today } from "../server/zone.ts";
 
 export type Desk = { id: string; data: Scoped };
 export type Person = Desk & { userId: string; userName: string; sample?: boolean; record: (action: string, subject?: string | null, before?: unknown, after?: unknown) => void };
@@ -13,9 +14,11 @@ export type SheetRow = { id: string; title: string; lines: string; archived_at: 
 export type VersionRow = { id: string; sheet_id: string; lang: string; lines: string; machine: number; spoken_only: number; ticks: string; reasons: string; audio: string | null; audio_of: string | null; audio_note: string | null; created_at: string; updated_at: string };
 export type ReaderRow = { id: string; user_id: string; name: string; languages: string; clinician: number; credential: string };
 export type Clinic = { phone: string; same_person: number };
-export type EditionRow = { id: string; sheet_id: string; version_id: string; lang: string; no: number; print: string; content: string; created_at: string };
-export type Printed = { title: string; lines: (Line & { other: string })[]; spokenOnly: boolean; machine: boolean; audio: string | null; audioNote: string | null; signed: { role: Role; name: string; credential: string; at: string; both: boolean }[]; reasons: { english: string; other: string; why: string; name: string }[] };
-export type Phrase = { id: string; lang: string; english: string; other: string; version_id: string; sheet_title: string; approved_by: string; created_at: string };
+export type EditionRow = { id: string; sheet_id: string; version_id: string; lang: string; no: number; print: string; content: string; created_at: string; approved_on: string };
+export type Printed = { title: string; lines: (Line & { other: string })[]; spokenOnly: boolean; machine: boolean; audio: string | null; audioNote: string | null; signed: { role: Role; name: string; credential: string; at: string; on?: string; both: boolean }[]; reasons: { english: string; other: string; why: string; name: string }[] };
+export type Phrase = { id: string; lang: string; english: string; other: string; version_id: string; sheet_title: string; approved_by: string; created_at: string; approved_on: string };
+/** The clinic's day of a signature in a printed record. Records from before the day was saved showed the UTC day. */
+export const signedOn = (x: Printed["signed"][number]) => x.on ?? x.at.slice(0, 10);
 
 export const MAX_LINES = 300;
 export const linesOf = (s: SheetRow) => JSON.parse(s.lines) as Line[];
@@ -185,19 +188,19 @@ export function sign(p: Person, id: string, role: Role, print: string): { signat
       if (st.translator.user_id === p.userId && !clinic.same_person) throw new Oops(403, "You signed as the translator. A second person signs as the clinician. An owner can allow one person to do both, under People.", "same_person");
     }
   }
-  const both = role === "clinician" && st.translator?.user_id === p.userId;
+  const both = role === "clinician" && st.translator?.user_id === p.userId, day = today(p);
   return db().transaction(() => {
-    const signature = p.data.insert<Signature>("signature", { version_id: id, role, user_id: p.userId, name: signName(p), credential: me!.credential, print, both_roles: both });
+    const signature = p.data.insert<Signature>("signature", { version_id: id, role, user_id: p.userId, name: signName(p), credential: me!.credential, print, both_roles: both, signed_on: day });
     p.record(role === "translator" ? "signed as translator" : both ? "signed as clinician too" : "signed as clinician", named(s, v));
     if (role === "translator") return { signature, edition: null };
     const signers = [st.translator, signature].filter((x) => !!x);
     const content: Printed = {
       title: s.title, lines: lines.map((l) => ({ ...l, other: work.lines[l.id] ?? "" })), spokenOnly: work.spokenOnly, machine: work.machine, audio: work.audio, audioNote: v.audio_note,
-      signed: signers.map((x) => ({ role: x.role, name: x.name, credential: x.credential, at: x.created_at, both: !!x.both_roles })),
+      signed: signers.map((x) => ({ role: x.role, name: x.name, credential: x.credential, at: x.created_at, on: x.signed_on, both: !!x.both_roles })),
       reasons: st.rows.filter((r) => r.differences.length && r.reason).map((r) => ({ english: r.text, other: r.other, why: r.reason!.why, name: r.reason!.name })),
     };
-    const edition = p.data.insert<EditionRow>("edition", { sheet_id: s.id, version_id: id, lang: v.lang, no: (editionsOf(p, id)[0]?.no ?? 0) + 1, print, content: JSON.stringify(content) });
-    if (v.lang !== "en" && !work.spokenOnly) for (const l of lines) remember(p, { lang: v.lang, english: l.text, other: work.lines[l.id]!, version_id: id, sheet_title: s.title, approved_by: `${st.translator!.name} and ${signature.name}` });
+    const edition = p.data.insert<EditionRow>("edition", { sheet_id: s.id, version_id: id, lang: v.lang, no: (editionsOf(p, id)[0]?.no ?? 0) + 1, print, content: JSON.stringify(content), approved_on: day });
+    if (v.lang !== "en" && !work.spokenOnly) for (const l of lines) remember(p, { lang: v.lang, english: l.text, other: work.lines[l.id]!, version_id: id, sheet_title: s.title, approved_by: `${st.translator!.name} and ${signature.name}`, approved_on: day });
     return { signature, edition };
   })();
 }
@@ -207,7 +210,7 @@ export function withdraw(p: Person, id: string, why: string) {
   if (!liveNow(p, v, s)) throw new Oops(409, "Patients can't see this one now.");
   if (why.trim().length < 5) throw new Oops(400, "Say in a few words what is wrong.");
   db().transaction(() => {
-    db().prepare("update signature set withdrawn_at = ?, withdrawn_by = ?, withdrawn_why = ? where version_id = ? and workspace_id = ? and withdrawn_at is null").run(new Date().toISOString(), signName(p), why.trim(), id, p.id);
+    db().prepare("update signature set withdrawn_at = ?, withdrawn_on = ?, withdrawn_by = ?, withdrawn_why = ? where version_id = ? and workspace_id = ? and withdrawn_at is null").run(new Date().toISOString(), today(p), signName(p), why.trim(), id, p.id);
     db().prepare("delete from phrase where version_id = ? and workspace_id = ?").run(id, p.id);
     p.record("pulled from patients", named(s, v), undefined, why.trim());
   })();
@@ -215,9 +218,9 @@ export function withdraw(p: Person, id: string, why: string) {
 
 /* The clinic's own approved sentences */
 function remember(d: Desk, row: Omit<Phrase, "id" | "created_at">) {
-  db().prepare(`insert into phrase (id, workspace_id, lang, english, other, version_id, sheet_title, approved_by) values (?, ?, ?, ?, ?, ?, ?, ?)
-    on conflict (workspace_id, lang, english) do update set other = excluded.other, version_id = excluded.version_id, sheet_title = excluded.sheet_title, approved_by = excluded.approved_by, created_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`)
-    .run(randomUUID(), d.id, row.lang, row.english, row.other, row.version_id, row.sheet_title, row.approved_by);
+  db().prepare(`insert into phrase (id, workspace_id, lang, english, other, version_id, sheet_title, approved_by, approved_on) values (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    on conflict (workspace_id, lang, english) do update set other = excluded.other, version_id = excluded.version_id, sheet_title = excluded.sheet_title, approved_by = excluded.approved_by, approved_on = excluded.approved_on, created_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')`)
+    .run(randomUUID(), d.id, row.lang, row.english, row.other, row.version_id, row.sheet_title, row.approved_by, row.approved_on);
 }
 export const phrasesOf = (d: Desk, lang: string) => d.data.list<Phrase>("phrase", { where: { lang }, desc: true, limit: 20_000 });
 
@@ -240,12 +243,12 @@ export function sinceApproved(st: State, last: EditionRow) {
 }
 
 /* What a patient's link shows */
-export type Public = { lang: string; edition: { no: number; at: string; content: Printed } | null };
+export type Public = { lang: string; edition: { no: number; approvedOn: string; content: Printed } | null };
 /** Every language that was ever approved. The content is there only while the approval stands, so old words can never be shown. */
 export function forPatients(d: Desk, sheet: SheetRow): Public[] {
   return versionsOf(d, sheet.id).flatMap((v) => {
     const all = editionsOf(d, v.id); if (!all.length) return [];
     const print = printOf(linesOf(sheet), workOf(v)), e = liveNow(d, v, sheet) ? all.find((x) => x.print === print) : undefined;
-    return [{ lang: v.lang, edition: e ? { no: e.no, at: e.created_at, content: JSON.parse(e.content) as Printed } : null }];
+    return [{ lang: v.lang, edition: e ? { no: e.no, approvedOn: e.approved_on, content: JSON.parse(e.content) as Printed } : null }];
   });
 }
