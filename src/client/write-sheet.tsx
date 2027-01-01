@@ -23,7 +23,7 @@ export function WriteSheet({ id, text: first = "", was }: { id?: string; text?: 
       }}>
         <p data-part="field"><label htmlFor="docx">Bring in a Word or text file</label><input id="docx" type="file" accept=".docx,.txt" onChange={(e) => void bring(e.target.files?.[0])} /></p>
         <p role="status" data-part="note">{say}</p>
-        <p data-part="field"><label htmlFor="text">Or type or paste it here</label><textarea id="text" value={text} onChange={(e) => setText(e.target.value)} placeholder={EXAMPLE} maxLength={60000} required spellCheck /><small>The first line is the title. Start a bullet with a dash. A short line without a period becomes a heading. Leave patients&apos; names out.</small></p>
+        <p data-part="field"><label htmlFor="text">Or type or paste it here</label><textarea id="text" value={text} onChange={(e) => setText(e.target.value)} placeholder={EXAMPLE} maxLength={60000} required spellCheck aria-describedby="text-who" /><small>The first line is the title. Start a bullet with a dash. A short line without a period becomes a heading.</small><small id="text-who">Anyone with the link can read this. Leave out names and anything about one patient.</small></p>
       </Form>
       <section aria-labelledby="easier"><h2 id="easier">Easier to read</h2>
         {lines.length < 2 ? <p>Long sentences and hard words show up here while you type.</p> : <p>{lines.length} {lines.length === 1 ? "line" : "lines"} to translate. {found.length ? `${found.length} ${found.length === 1 ? "place" : "places"} could be plainer.` : "No long sentences and no words from our list of hard ones."}</p>}
