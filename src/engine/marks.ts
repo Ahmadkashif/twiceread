@@ -2,7 +2,7 @@ import { facts, flat, type Span } from "./facts.ts";
 import { GRIP } from "./stop.ts";
 
 export type Mark = { what: "not" | "amount"; at: Span };
-const WARN = new RegExp(`(?<![\\p{L}\\d])(?:only (?:if|when|with|after)|unless|until|stop(?:s|ped|ping)?|keep (?:\\p{L}+ ){0,3}?(?:away|out)|stay away|don['’]?t|must|instead of|except|do not|refrain|skip(?:ping)?|pause|withhold|(?:come|get|go) off|leave out|go without|hold(?:ing)?(?!${GRIP})|held|quit|discontinue)(?![\\p{L}\\d])`, "gu");
+const WARN = new RegExp(`(?<![\\p{L}\\d])(?:only|unless|until|stop(?:s|ped|ping)?|keep (?:\\p{L}+ ){0,3}?(?:away|out|off)|stay (?:\\p{L}+ ){0,2}?(?:away|out|off)|don['’]?t|must|instead of|abstain|except|do not|refrain|skip(?:ping)?|pause|withhold|(?:come|get|go) off|leave out|go without|hold(?:ing)?(?!${GRIP})|held|quit|discontinue)(?![\\p{L}\\d])`, "gu");
 
 /**
  * The places in an English line that a reader should look at twice: every "do not", every limit, every amount.
