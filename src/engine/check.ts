@@ -1,4 +1,5 @@
 import { facts, flat, type Facts, type Num, type Span } from "./facts.ts";
+import { turned, unwell } from "./turn.ts";
 import { ENGLISH, type Checked } from "./words.ts";
 
 export type Kind = "not" | "stop" | "number" | "unit" | "often" | "limit" | "order" | "time" | "date" | "phone" | "english" | "empty";
@@ -14,7 +15,10 @@ const cut = (text: string, at?: Span) => (at ? text.slice(...at).trim() : "");
 
 export function check(english: string, other: string, lang: Exclude<Checked, "en">): Difference[] {
   if (!other.trim()) return english.trim() ? [{ kind: "empty", english: "", other: "", from: [], to: [] }] : [];
-  const found: Difference[] = [], a = facts(english, "en"), b = facts(other, lang);
+  // "Unwell" and "no se siente bien" say the same, so that "no" isn't counted.
+  const ill = unwell(flat(english), flat(other), lang), hide = (t: string, list: Span[]) => list.reduce((x, [i, j]) => x.slice(0, i) + "\u0001".repeat(j - i) + x.slice(j), flat(t));
+  const masked = { a: hide(english, ill.a), b: hide(other, ill.b) };
+  const found: Difference[] = [], a = facts(masked.a, "en"), b = facts(masked.b, lang);
   const say = (kind: Kind, from?: Span | Span[], to?: Span | Span[]) => {
     const list = (x?: Span | Span[]): Span[] => !x || !x.length ? [] : Array.isArray(x[0]) ? x as Span[] : [x as Span];
     const f = list(from), t = list(to);
@@ -26,12 +30,19 @@ export function check(english: string, other: string, lang: Exclude<Checked, "en
   if (room.a[1] < room.b[0] || room.a[0] > room.b[1]) say("not", a.not.at, b.not.at);
   if (stopLost(a, b) || stopLost(b, a)) say("stop", heard(a), heard(b));
 
+  // Which instruction does the "do not" belong to?
+  if (ill.turned) say("not");
+  if (!found.length) for (const t of turned(flat(english), flat(other), lang, a, b, masked)) say("not", t.from, t.to);
+
   // Limits: "at most" against "at least".
   const ways = (x: Facts) => ({ up: x.limits.some((l) => l.way === "up"), down: x.limits.some((l) => l.way === "down") });
   const wa = ways(a), wb = ways(b);
   if (wa.up !== wb.up || wa.down !== wb.down) {
     const negated = a.limits.some((l) => l.negated), kept = b.limits.some((l) => l.way === "down") || b.not.least > 0;
     say(negated && !kept ? "not" : "limit", a.limits.map((l) => l.at), b.limits.map((l) => l.at));
+    // The same "do not" named twice: keep the message that shows both sides.
+    const last = found.at(-1)!;
+    if (last.to.length) for (const d of found.slice(0, -1)) if (d.kind === "not" && last.kind === "not" && !d.to.length && String(d.from) === String(last.from)) found.splice(found.indexOf(d), 1);
   }
 
   numbers(a.numbers, b.numbers, say);

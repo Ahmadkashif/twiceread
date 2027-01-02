@@ -1,0 +1,43 @@
+import type { Pair } from "./stop-tune";
+/**
+ * A second set of pairs about turned instructions. Our own sample showed a slip in the rule after turn-held.ts was scored.
+ * These were written before the slip was repaired, and run once after it. Don't change the rule to fit them.
+ */
+export const TURN_AGAIN: Pair[] = [
+  ["es", "Take all your pills unless your doctor told you not to.", "Tome todas sus pastillas, a menos que su médico le haya dicho que no.", "same"],
+  ["es", "Take all your pills unless your doctor told you not to.", "No tome todas sus pastillas, a menos que su médico se lo haya dicho.", "wrong"],
+  ["es", "Do not wash the area unless it is dirty.", "Lave el área, a menos que no esté sucia.", "wrong"],
+  ["es", "Do not wash the area unless it is dirty.", "No lave el área, a menos que esté sucia.", "same"],
+  ["es", "Do not shave before you come.", "Aféitese antes de venir si no tiene tiempo después.", "wrong"],
+  ["es", "Do not shave before you come.", "No se afeite antes de venir.", "same"],
+  ["es", "Do not smoke near the oxygen.", "Fume cerca del oxígeno. No tenga miedo.", "wrong"],
+  ["es", "Do not smoke near the oxygen.", "No fume cerca del oxígeno.", "same"],
+  ["es", "You can walk, but do not run.", "Puede correr, pero no camine.", "wrong"],
+  ["es", "You can walk, but do not run.", "Puede caminar, pero no corra.", "same"],
+  ["es", "Keep the baby away from smoke.", "Mantenga al bebé cerca del humo.", "wrong"],
+  ["es", "Keep the baby away from smoke.", "Mantenga al bebé lejos del humo.", "same"],
+  ["es", "Use the drops in the right eye only.", "Use las gotas en el ojo derecho.", "wrong"],
+  ["es", "Use the drops in the right eye only.", "Use las gotas solo en el ojo derecho.", "same"],
+  ["es", "Ask for help if you can't stand up.", "Pida ayuda si no puede ponerse de pie.", "same"],
+  ["es", "Ask for help if you can't stand up.", "No pida ayuda si puede ponerse de pie.", "wrong"],
+  ["pt", "Do not touch the tube unless your hands are clean.", "Toque no tubo, a menos que suas mãos não estejam limpas.", "wrong"],
+  ["pt", "Do not touch the tube unless your hands are clean.", "Não toque no tubo, a menos que suas mãos estejam limpas.", "same"],
+  ["pt", "Do not eat if you still feel sick.", "Coma se ainda não se sentir bem.", "wrong"],
+  ["pt", "Do not eat if you still feel sick.", "Não coma se ainda se sentir mal.", "same"],
+  ["pt", "Do not swallow the tablet whole. Chew it.", "Engula o comprimido inteiro. Não mastigue.", "wrong"],
+  ["pt", "Do not swallow the tablet whole. Chew it.", "Não engula o comprimido inteiro. Mastigue.", "same"],
+  ["pt", "Stay away from the pool until we see you.", "Vá à piscina até a consulta.", "wrong"],
+  ["pt", "Stay away from the pool until we see you.", "Fique longe da piscina até a consulta.", "same"],
+  ["pt", "Call us if the baby does not drink.", "Ligue para nós se o bebê não mamar.", "same"],
+  ["zh", "Do not take a shower unless we say it is OK.", "请淋浴，除非我们说不可以。", "wrong"],
+  ["zh", "Do not take a shower unless we say it is OK.", "除非我们同意，否则不要淋浴。", "same"],
+  ["zh", "Do not drive until you feel well.", "身体不舒服时可以开车。", "wrong"],
+  ["zh", "Do not drive until you feel well.", "在您感觉良好之前，不要开车。", "same"],
+  ["zh", "Do not bend your knee.", "请弯曲膝盖，不要紧张。", "wrong"],
+  ["zh", "Do not bend your knee.", "不要弯曲膝盖。", "same"],
+  ["zh", "Keep the medicine away from light.", "把药放在阳光下。", "wrong"],
+  ["zh", "Keep the medicine away from light.", "把药放在避光的地方。", "same"],
+  ["zh", "Use this cream only on dry skin.", "把药膏涂在干燥的皮肤上。", "wrong"],
+  ["zh", "Use this cream only on dry skin.", "只把药膏涂在干燥的皮肤上。", "same"],
+  ["zh", "Call us if you do not get better.", "如果没有好转，请给我们打电话。", "same"],
+];
